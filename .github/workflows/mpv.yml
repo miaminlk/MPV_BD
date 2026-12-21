@@ -159,6 +159,8 @@ jobs:
           git config --global pull.rebase true
           git config --global rebase.autoStash true
           git config --global fetch.prune true
+          # Both the build recipe and restored clones can still point to Bitbucket.
+          git config --global url.https://github.com/libgme/game-music-emu.git.insteadOf https://bitbucket.org/mpyne/game-music-emu.git
       - uses: actions/checkout@v7
       - name: Checkout toolchain
         uses: actions/checkout@v7
@@ -562,7 +564,7 @@ jobs:
               let remote_branch = await myExec(`git -C ${dir} rev-parse --abbrev-ref HEAD@{upstream}`);
               let remote_hash = await myExec(`git -C ${dir} rev-parse ${remote_branch}`);
               let status = await myExec(`git -C ${dir} status -sb`).then(s => s.split("\n",1)[0].replace(/^## */,""));
-              let remote = await myExec(`git -C ${dir} config --get remote.origin.url`);
+              let remote = await myExec(`git -C ${dir} remote get-url origin`);
               return [local_hash, remote_hash, status, remote]
             }
             
