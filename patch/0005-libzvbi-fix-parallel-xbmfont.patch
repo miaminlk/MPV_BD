@@ -1,0 +1,78 @@
+From 1235563bbe5be650ede87a01abd0345852a98227 Mon Sep 17 00:00:00 2001
+From: "github-actions[bot]"
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 16:42:03 -0800
+Subject: [PATCH] libzvbi: fix parallel xbm glyph generation
+
+---
+ .../libzvbi-0001-fix-parallel-xbmfont.patch   | 45 +++++++++++++++++++
+ packages/libzvbi.cmake                        |  1 +
+ 2 files changed, 46 insertions(+)
+ create mode 100644 packages/libzvbi-0001-fix-parallel-xbmfont.patch
+
+diff --git a/packages/libzvbi-0001-fix-parallel-xbmfont.patch b/packages/libzvbi-0001-fix-parallel-xbmfont.patch
+new file mode 100644
+index 0000000..511451a
+--- /dev/null
++++ b/packages/libzvbi-0001-fix-parallel-xbmfont.patch
+@@ -0,0 +1,45 @@
++From 3c77abadec3d71245a7bb996c94498ab84aef0f8 Mon Sep 17 00:00:00 2001
++From: "github-actions[bot]"
++ <41898282+github-actions[bot]@users.noreply.github.com>
++Date: Wed, 23 Dec 2026 16:41:58 -0800
++Subject: [PATCH] libzvbi: use target-specific host glyph generators
++
++---
++ src/Makefile.am | 16 +++++++++-------
++ 1 file changed, 9 insertions(+), 7 deletions(-)
++
++diff --git a/src/Makefile.am b/src/Makefile.am
++index af8c693..90c5849 100644
++--- a/src/Makefile.am
+++++ b/src/Makefile.am
++@@ -141,18 +141,20 @@ libzvbi_chains_la_SOURCES = \
++ # The font images are generated from their glyph files by a program which
++ # is run during the build, with the build machine's compiler.
++ ccfont2.xbm: xbmfont.c ccfont2.glyphs
++-	$(CC_FOR_BUILD) $(CFLAGS_FOR_BUILD) -o xbmfont-tmp $(srcdir)/xbmfont.c
++-	./xbmfont-tmp < $(srcdir)/ccfont2.glyphs > $@.tmp
+++	$(CC_FOR_BUILD) $(CFLAGS_FOR_BUILD) -o $@-xbmfont-tmp $(srcdir)/xbmfont.c
+++	./$@-xbmfont-tmp < $(srcdir)/ccfont2.glyphs > $@.tmp
++ 	mv $@.tmp $@
++-	rm -f xbmfont-tmp xbmfont-tmp.exe
+++	rm -f $@-xbmfont-tmp $@-xbmfont-tmp.exe
++ 
++ wstfont2.xbm: xbmfont.c wstfont2.glyphs
++-	$(CC_FOR_BUILD) $(CFLAGS_FOR_BUILD) -o xbmfont-tmp $(srcdir)/xbmfont.c
++-	./xbmfont-tmp < $(srcdir)/wstfont2.glyphs > $@.tmp
+++	$(CC_FOR_BUILD) $(CFLAGS_FOR_BUILD) -o $@-xbmfont-tmp $(srcdir)/xbmfont.c
+++	./$@-xbmfont-tmp < $(srcdir)/wstfont2.glyphs > $@.tmp
++ 	mv $@.tmp $@
++-	rm -f xbmfont-tmp xbmfont-tmp.exe
+++	rm -f $@-xbmfont-tmp $@-xbmfont-tmp.exe
++ 
++-CLEANFILES = ccfont2.xbm.tmp wstfont2.xbm.tmp xbmfont-tmp xbmfont-tmp.exe
+++CLEANFILES = ccfont2.xbm.tmp wstfont2.xbm.tmp xbmfont-tmp xbmfont-tmp.exe \
+++	ccfont2.xbm-xbmfont-tmp ccfont2.xbm-xbmfont-tmp.exe \
+++	wstfont2.xbm-xbmfont-tmp wstfont2.xbm-xbmfont-tmp.exe
++ 
++ MAINTAINERCLEANFILES = ccfont2.xbm wstfont2.xbm
++ 
++-- 
++2.56.1
++
+diff --git a/packages/libzvbi.cmake b/packages/libzvbi.cmake
+index 12f6167..e30c58b 100644
+--- a/packages/libzvbi.cmake
++++ b/packages/libzvbi.cmake
+@@ -7,6 +7,7 @@ ExternalProject_Add(libzvbi
+     GIT_CLONE_FLAGS "--filter=tree:0"
+     GIT_REMOTE_NAME origin
+     GIT_TAG main
++    PATCH_COMMAND ${EXEC} git am --3way ${CMAKE_CURRENT_SOURCE_DIR}/libzvbi-*.patch
+     UPDATE_COMMAND ""
+     CONFIGURE_COMMAND ${EXEC} <SOURCE_DIR>/autogen.sh && CONF=1 <SOURCE_DIR>/configure
+         --host=${TARGET_ARCH}
+-- 
+2.56.1
+
